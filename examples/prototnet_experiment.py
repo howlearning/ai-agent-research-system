@@ -50,7 +50,7 @@ async def run_prototnet_experiment():
             "num_prototypes": 5,
         },
     })
-    print(f"  ✓ Generated: {model_code.get('architecture_file', 'N/A')}")
+    print(f"  [OK] Generated: {model_code.get('architecture_file', 'N/A')}")
 
     # Step 2: Create experiment
     print("\n[Step 2] Creating experiment configuration...")
@@ -71,8 +71,8 @@ async def run_prototnet_experiment():
             "optimizer": "adam",
         },
     })
-    print(f"  ✓ Experiment: {experiment.get('experiment_id', 'N/A')}")
-    print(f"  ✓ Status: {experiment.get('status', 'N/A')}")
+    print(f"  [OK] Experiment: {experiment.get('experiment_id', 'N/A')}")
+    print(f"  [OK] Status: {experiment.get('status', 'N/A')}")
 
     # Step 3: Hyperparameter optimization
     print("\n[Step 3] Running hyperparameter optimization...")
@@ -85,7 +85,7 @@ async def run_prototnet_experiment():
         },
         "n_trials": 5,
     })
-    print(f"  ✓ Best hyperparameters: {best_params.get('best_hyperparameters', {})}")
+    print(f"  [OK] Best hyperparameters: {best_params.get('best_hyperparameters', {})}")
 
     # Step 4: Generate training script
     print("\n[Step 4] Generating training script...")
@@ -98,7 +98,7 @@ async def run_prototnet_experiment():
             "learning_rate": 0.001,
         },
     })
-    print(f"  ✓ Training script: {training_code.get('training_file', 'N/A')}")
+    print(f"  [OK] Training script: {training_code.get('training_file', 'N/A')}")
 
     print("\n" + "=" * 60)
     print("ProtoTNet experiment setup complete!")

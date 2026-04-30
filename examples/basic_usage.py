@@ -56,10 +56,10 @@ async def demonstrate_code_generation():
 
     result = agent._generate_model_code(task)
     if result:
-        print(f"  ✓ Architecture file: {result.get('architecture_file', 'N/A')}")
-        print(f"  ✓ Model type: {result.get('model_type', 'N/A')}")
+        print(f"  [OK] Architecture file: {result.get('architecture_file', 'N/A')}")
+        print(f"  [OK] Model type: {result.get('model_type', 'N/A')}")
     else:
-        print("  ✗ Generation failed")
+        print("  [FAIL] Generation failed")
 
     return agent
 
@@ -90,11 +90,11 @@ async def demonstrate_experiment_orchestration():
         },
         "description": "Demo experiment for ProtoTNet",
     })
-    print(f"  ✓ Experiment created: {result.get('experiment_id', 'N/A')}")
+    print(f"  [OK] Experiment created: {result.get('experiment_id', 'N/A')}")
 
     # List experiments
     experiments = agent._list_experiments({})
-    print(f"  ✓ Active experiments: {experiments.get('total', 0)}")
+    print(f"  [OK] Active experiments: {experiments.get('total', 0)}")
 
     return agent
 

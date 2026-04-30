@@ -409,3 +409,42 @@ class ResultMessage(Message):
     def __str__(self) -> str:
         """String representation of the result message."""
         return f"ResultMessage(task_id={self.task_id}, success={self.success}, from={self.sender_id}, to={self.receiver_id})"
+
+
+class AgentType(Enum):
+    """Agent types supported by the system."""
+    CODE_GENERATION = "code_generation"
+    EXPERIMENT_ORCHESTRATION = "experiment_orchestration"
+    LOG_ANALYSIS = "log_analysis"
+    RESEARCH_ASSISTANT = "research_assistant"
+
+
+class Task:
+    """Task data class for defining work items for agents."""
+    def __init__(self, id: str, type: AgentType, description: str,
+                 requirements: Optional[List[str]] = None,
+                 priority: int = 1):
+        self.id = id
+        self.type = type
+        self.description = description
+        self.requirements = requirements or []
+
+
+class Context:
+    """Context data class providing environment information to agents."""
+    def __init__(self, experiment_config: Optional[Dict] = None,
+                 model_config: Optional[Dict] = None,
+                 task_history: Optional[List] = None):
+        self.experiment_config = experiment_config or {}
+        self.model_config = model_config or {}
+        self.task_history = task_history or []
+
+
+class Result:
+    """Result data class for task execution results."""
+    def __init__(self, success: bool, data: Dict = None,
+                 message: str = "", metrics: Dict = None):
+        self.success = success
+        self.data = data or {}
+        self.message = message
+        self.metrics = metrics or {}

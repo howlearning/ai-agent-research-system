@@ -48,7 +48,7 @@ async def run_frn_experiment():
             "base_channels": 64,
         },
     })
-    print(f"  ✓ FRN architecture: {model_code.get('architecture_file', 'N/A')}")
+    print(f"  [OK] FRN architecture: {model_code.get('architecture_file', 'N/A')}")
 
     # Step 2: Create FRN experiment
     print("\n[Step 2] Creating FRN experiment...")
@@ -71,7 +71,7 @@ async def run_frn_experiment():
             "early_stopping_patience": 15,
         },
     })
-    print(f"  ✓ Experiment: {experiment.get('experiment_id', 'N/A')}")
+    print(f"  [OK] Experiment: {experiment.get('experiment_id', 'N/A')}")
 
     # Step 3: Generate evaluation script
     print("\n[Step 3] Generating evaluation script...")
@@ -80,7 +80,7 @@ async def run_frn_experiment():
         "framework": "pytorch",
         "metrics": ["accuracy", "f1_score", "precision", "recall"],
     })
-    print(f"  ✓ Evaluation script: {eval_code.get('evaluation_file', 'N/A')}")
+    print(f"  [OK] Evaluation script: {eval_code.get('evaluation_file', 'N/A')}")
 
     # Step 4: Random search hyperparameter optimization
     print("\n[Step 4] Running hyperparameter optimization (random search)...")
@@ -94,7 +94,7 @@ async def run_frn_experiment():
         },
         "n_trials": 10,
     })
-    print(f"  ✓ Best hyperparameters: {best_params.get('best_hyperparameters', {})}")
+    print(f"  [OK] Best hyperparameters: {best_params.get('best_hyperparameters', {})}")
 
     print("\n" + "=" * 60)
     print("FRN experiment setup complete!")
