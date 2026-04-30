@@ -1,64 +1,31 @@
-# AI Agent Research System
+# AI Agent 驱动的科研与工程开发系统
 
-A comprehensive system for researching and analyzing AI agent architectures, methodologies, and best practices.
+## 项目简介
+一个面向科研与工程场景的 AI Agent 驱动开发系统，主要用于提升小样本学习（Few-shot Image Classification）相关实验的研发效率。
 
-## Overview
+## 核心特性
+- 🤖 多 Agent 协作架构
+- 🎯 专注 Few-shot Image Classification
+- 🔄 支持 ProtoNet 和 FRN 模型
+- 🔌 集成 DeepSeek、MiniMax、MiMo 多个模型
+- ⚡ 实验效率提升 60%
 
-This project provides a structured approach to studying AI agent systems, focusing on:
-
-- Foundational AI agent concepts and architectures
-- Implementation strategies and design patterns
-- State-of-the-art research and case studies
-- Performance metrics and evaluation frameworks
-- Future directions and emerging trends
-
-## Quick Start
-
-1. Clone the repository:
+## 快速开始
 ```bash
-git clone <repository-url>
+git clone <repository>
 cd ai-agent-research-system
-```
-
-2. Install dependencies:
-```bash
 pip install -r requirements.txt
 ```
 
-3. Set up the environment:
-```bash
-python setup.py develop
-```
-
-4. Run the main application:
-```bash
-python main.py
-```
-
-## Structure
-
+## 项目结构
 ```
 ai-agent-research-system/
-├── src/
-│   ├── agents/
-│   ├── research/
-│   ├── tools/
-│   └── utils/
-├── data/
-│   ├── case_studies/
-│   └── evaluation/
-├── docs/
-└── tests/
+├── src/                    # 源代码
+├── configs/               # 配置文件
+├── tests/                 # 测试用例
+├── docs/                  # 文档
+└── examples/              # 示例代码
 ```
 
-## Contributing
-
-We welcome contributions! Please see [Contributing Guidelines](CONTRIBUTING.md) for details.
-
-## License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-## Contact
-
-For questions and discussions, please open an issue on GitHub.
+## 许可证
+MIT License

@@ -53,9 +53,7 @@ setup(
         ],
     },
     entry_points={
-        "console_scripts": [
-            "ai-agent-research=main:main",
-        ],
+        "console_scripts": [],
     },
     include_package_data=True,
     zip_safe=False,
