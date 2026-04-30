@@ -19,7 +19,7 @@ setup(
     description="A comprehensive system for researching and analyzing AI agent architectures",
     long_description=long_description,
     long_description_content_type="text/markdown",
-    url="https://github.com/your-org/ai-agent-research-system",
+    url="https://github.com/howlearning/ai-agent-research-system",
     packages=find_packages(where="src"),
     package_dir={"": "src"},
     classifiers=[

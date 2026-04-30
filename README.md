@@ -202,7 +202,7 @@ ai-agent-research-system/
 ### 1️⃣ 克隆项目
 
 ```bash
-git clone https://github.com/your-username/ai-agent-research-system
+git clone https://github.com/howlearning/ai-agent-research-system
 cd ai-agent-research-system
 ```
 
@@ -221,7 +221,7 @@ pip install -r requirements.txt
 name: deepseek
 api_key: "your-deepseek-api-key"
 endpoint: "https://api.deepseek.com"
-model: "deepseek-chat"
+model: "deepseek-v4-flash"
 ```
 
 > **💡 提示**: 至少配置一个模型即可运行。MiMo 适配器已预置，方便申请小米百万 Token 计划后直接使用。
@@ -359,5 +359,3 @@ python examples/prototnet_experiment.py
 欢迎参与贡献！如果您有任何建议或问题，请提交 Issue 或 Pull Request。
 
 ---
-
-> **申请小米 MiMo 百万 Token 计划**：本项目已预留 MiMo 适配器，配置 API 密钥后即可直接使用。适合作为技术能力证明展示。
