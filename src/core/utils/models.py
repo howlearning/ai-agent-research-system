@@ -8,7 +8,7 @@ including messages, agent states, and task statuses.
 import json
 from datetime import datetime
 from enum import Enum
-from typing import Any, Dict, List, Optional, Union
+from typing import Any, Dict, List, Optional, Union, Set
 from uuid import uuid4
 
 
@@ -65,6 +65,18 @@ class Message:
             timestamp: Message timestamp (current time if not provided)
             metadata: Additional metadata
         """
+        # Validate parameters
+        if not isinstance(message_type, MessageType):
+            raise TypeError(f"message_type must be MessageType, got {type(message_type)}")
+        if not isinstance(sender_id, str) or not sender_id.strip():
+            raise ValueError("sender_id must be a non-empty string")
+        if receiver_id is not None and not isinstance(receiver_id, str):
+            raise TypeError("receiver_id must be a string or None")
+        if content is not None and not isinstance(content, dict):
+            raise TypeError("content must be a dictionary or None")
+        if metadata is not None and not isinstance(metadata, dict):
+            raise TypeError("metadata must be a dictionary or None")
+
         self.message_id = message_id or str(uuid4())
         self.message_type = message_type
         self.sender_id = sender_id
@@ -157,6 +169,17 @@ class AgentMessage(Message):
             timestamp=timestamp,
             metadata=metadata
         )
+
+        # Validate additional parameters
+        if agent_type is not None and not isinstance(agent_type, str):
+            raise TypeError("agent_type must be a string or None")
+        if capability is not None and not isinstance(capability, str):
+            raise TypeError("capability must be a string or None")
+        if not isinstance(priority, int):
+            raise TypeError("priority must be an integer")
+        if priority < 0:
+            raise ValueError("priority must be non-negative")
+
         self.agent_type = agent_type
         self.capability = capability
         self.priority = priority
@@ -238,6 +261,15 @@ class TaskMessage(Message):
             timestamp=timestamp,
             metadata=metadata
         )
+
+        # Validate parameters
+        if not isinstance(task_id, str) or not task_id.strip():
+            raise ValueError("task_id must be a non-empty string")
+        if not isinstance(task_type, str) or not task_type.strip():
+            raise ValueError("task_type must be a non-empty string")
+        if not isinstance(status, TaskStatus):
+            raise TypeError("status must be TaskStatus")
+
         self.task_id = task_id
         self.task_type = task_type
         self.status = status
@@ -313,6 +345,14 @@ class ResultMessage(Message):
             success: Whether the task succeeded
             error_message: Error message if task failed
         """
+        # Validate parameters
+        if not isinstance(task_id, str) or not task_id.strip():
+            raise ValueError("task_id must be a non-empty string")
+        if not isinstance(task_type, str) or not task_type.strip():
+            raise ValueError("task_type must be a non-empty string")
+        if not isinstance(success, bool):
+            raise TypeError("success must be a boolean")
+
         content = {
             "task_id": task_id,
             "task_type": task_type,

@@ -86,6 +86,9 @@ class BaseAgent(ABC):
         self._heartbeat_thread = None
         self._shutdown_event = threading.Event()
 
+        # Thread safety for shared data
+        self._active_tasks_lock = threading.Lock()
+
         # Logger
         self.logger = logging.getLogger(f"{__name__}.{self.agent_id}")
 
@@ -320,7 +323,10 @@ class BaseAgent(ABC):
             self.message_bus.disconnect()
 
         # Cancel active tasks
-        for task_id in list(self.active_tasks.keys()):
+        with self._active_tasks_lock:
+            task_ids = list(self.active_tasks.keys())
+
+        for task_id in task_ids:
             self.cancel_task(task_id)
 
         self.start_time = None
@@ -428,14 +434,15 @@ class BaseAgent(ABC):
             status=TaskStatus.PENDING
         )
 
-        # Store task information
-        self.active_tasks[task_id] = {
-            "task_id": task_id,
-            "task_type": task_type,
-            "receiver_id": receiver_id,
-            "callback": callback,
-            "created_at": datetime.now()
-        }
+        # Store task information with thread lock
+        with self._active_tasks_lock:
+            self.active_tasks[task_id] = {
+                "task_id": task_id,
+                "task_type": task_type,
+                "receiver_id": receiver_id,
+                "callback": callback,
+                "created_at": datetime.now()
+            }
 
         self.logger.info(f"Submitted task {task_id} to agent {receiver_id}")
 
@@ -446,10 +453,11 @@ class BaseAgent(ABC):
         if not isinstance(message, ResultMessage):
             return
 
-        task_info = self.active_tasks.get(message.task_id)
-        if task_info:
-            # Remove from active tasks
-            del self.active_tasks[message.task_id]
+        with self._active_tasks_lock:
+            task_info = self.active_tasks.get(message.task_id)
+            if task_info:
+                # Remove from active tasks
+                del self.active_tasks[message.task_id]
 
             # Call callback if provided
             if task_info.get("callback"):
@@ -468,26 +476,29 @@ class BaseAgent(ABC):
         Returns:
             True if task cancelled successfully, False otherwise
         """
-        if task_id in self.active_tasks:
-            # Send cancellation message
-            cancel_message = AgentMessage(
-                message_type=MessageType.CONTROL,
-                sender_id=self.agent_id,
-                receiver_id=self.active_tasks[task_id]["receiver_id"],
-                content={
-                    "task_id": task_id,
-                    "action": "cancel"
-                },
-                priority=10  # High priority
-            )
+        with self._active_tasks_lock:
+            if task_id in self.active_tasks:
+                # Get receiver_id before deletion
+                receiver_id = self.active_tasks[task_id]["receiver_id"]
 
-            del self.active_tasks[task_id]
-            self.logger.info(f"Cancelled task {task_id}")
+                # Send cancellation message
+                cancel_message = AgentMessage(
+                    message_type=MessageType.CONTROL,
+                    sender_id=self.agent_id,
+                    receiver_id=receiver_id,
+                    content={
+                        "task_id": task_id,
+                        "action": "cancel"
+                    },
+                    priority=10  # High priority
+                )
 
-            return self.message_bus.publish(
-                str(self.active_tasks[task_id]["receiver_id"]),
-                cancel_message
-            )
+                # Remove task from active tasks
+                del self.active_tasks[task_id]
+                self.logger.info(f"Cancelled task {task_id}")
+
+                # Send cancellation message
+                return self.message_bus.publish(str(receiver_id), cancel_message)
 
         return False
 

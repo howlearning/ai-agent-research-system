@@ -8,6 +8,7 @@ allowing agents to communicate asynchronously across different processes.
 import json
 import logging
 import threading
+import time
 from typing import Any, Callable, Dict, Optional, Set
 from queue import Queue
 import redis
@@ -62,9 +63,15 @@ class RedisMessageBus:
         self._subscriptions: Dict[str, Set[threading.Thread]] = {}
         self._message_handlers: Dict[str, Callable] = {}
         self._running = False
+        self._connection_lost = False
 
         # Thread safety
         self._lock = threading.Lock()
+        self._running_lock = threading.Lock()
+
+        # Connection retry parameters
+        self._max_retries = 3
+        self._retry_delay = 5
 
         # Logger
         self.logger = logging.getLogger(__name__)
@@ -102,8 +109,9 @@ class RedisMessageBus:
 
     def disconnect(self):
         """Disconnect from the Redis server and clean up resources."""
-        # Stop all subscription threads
-        self._running = False
+        # Stop all subscription threads with atomic operation
+        with self._running_lock:
+            self._running = False
 
         # Wait for subscriptions to finish
         for topic, threads in self._subscriptions.items():
@@ -176,14 +184,20 @@ class RedisMessageBus:
 
             self._message_handlers[topic] = handler
 
-            # Start subscription thread
-            thread = threading.Thread(
-                target=self._subscription_worker,
-                args=(topic,),
-                daemon=True
-            )
-            thread.start()
+        # Start subscription thread
+        with self._running_lock:
+            if self._running:
+                thread = threading.Thread(
+                    target=self._subscription_worker,
+                    args=(topic,),
+                    daemon=True
+                )
+                thread.start()
+            else:
+                self.logger.error("Cannot subscribe: message bus is not running")
+                return False
 
+        with self._lock:
             if topic not in self._subscriptions:
                 self._subscriptions[topic] = set()
             self._subscriptions[topic].add(thread)
@@ -211,11 +225,12 @@ class RedisMessageBus:
 
             # Stop subscription threads
             if topic in self._subscriptions:
-                threads = self._subscriptions[topic]
-                for thread in threads:
-                    self._running = False
-                    if thread.is_alive():
-                        thread.join(timeout=1)
+                with self._running_lock:
+                    threads = self._subscriptions[topic]
+                    for thread in threads:
+                        self._running = False
+                        if thread.is_alive():
+                            thread.join(timeout=1)
                 del self._subscriptions[topic]
 
             self.logger.info(f"Unsubscribed from topic '{topic}'")
@@ -228,34 +243,55 @@ class RedisMessageBus:
         Args:
             topic: The topic this worker is subscribed to
         """
-        pubsub = self._redis_client.pubsub()
-        pubsub.subscribe(topic)
+        retry_count = 0
+        pubsub = None
 
-        self.logger.info(f"Subscription worker started for topic '{topic}'")
-
-        while self._running:
+        with self._running_lock:
+            running = self._running
+        while running and retry_count < self._max_retries:
             try:
-                message = pubsub.get_message()
-                if message and message["type"] == "message":
-                    # Parse message data
+                if pubsub is None:
+                    pubsub = self._redis_client.pubsub()
+                    pubsub.subscribe(topic)
+
+                self.logger.info(f"Subscription worker started for topic '{topic}'")
+
+                while running and not self._connection_lost:
                     try:
-                        message_data = json.loads(message["data"])
-                        msg = Message.from_dict(message_data)
+                        message = pubsub.get_message()
+                        if message and message["type"] == "message":
+                            # Parse message data
+                            try:
+                                message_data = json.loads(message["data"])
+                                msg = Message.from_dict(message_data)
 
-                        # Call handler
-                        if topic in self._message_handlers:
-                            self._message_handlers[topic](msg)
+                                # Call handler
+                                if topic in self._message_handlers:
+                                    self._message_handlers[topic](msg)
 
-                    except (json.JSONDecodeError, KeyError) as e:
-                        self.logger.error(f"Failed to parse message from topic '{topic}': {e}")
+                            except (json.JSONDecodeError, KeyError) as e:
+                                self.logger.error(f"Failed to parse message from topic '{topic}': {e}")
+
+                        # Small delay to prevent busy waiting
+                        threading.Event().wait(0.1)
+
+                    except RedisError as e:
+                        self.logger.error(f"Error in subscription worker for topic '{topic}': {e}")
+                        break
 
             except RedisError as e:
-                self.logger.error(f"Error in subscription worker for topic '{topic}': {e}")
-                # Wait before retrying
-                threading.Event().wait(1)
+                retry_count += 1
+                self.logger.warning(f"Connection lost for topic '{topic}', retry {retry_count}/{self._max_retries}")
+                if retry_count < self._max_retries:
+                    threading.Event().wait(self._retry_delay)
+                    continue
+                else:
+                    self.logger.error(f"Max retries reached for topic '{topic}'")
+                    break
 
         # Cleanup
-        pubsub.unsubscribe(topic)
+        if pubsub:
+            pubsub.unsubscribe(topic)
         self.logger.info(f"Subscription worker stopped for topic '{topic}'")
 
     def register_agent(self, agent_id: str, capabilities: Set[str]) -> bool:
@@ -278,7 +314,7 @@ class RedisMessageBus:
             agent_info = {
                 "agent_id": agent_id,
                 "capabilities": list(capabilities),
-                "timestamp": threading.time()
+                "timestamp": time.time()
             }
 
             self._redis_client.hset(

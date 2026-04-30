@@ -1,51 +1,41 @@
 import json
-import httpx
 from typing import Dict, Any, Optional
 import logging
 
-from .base import BaseModelAdapter
+from .base_http_adapter import BaseHttpAdapter
 
 
-class MimoAdapter(BaseModelAdapter):
+class MimoAdapter(BaseHttpAdapter):
     """Adapter for MiMo models."""
 
-    def __init__(self, config: Dict[str, Any]):
-        super().__init__(config)
-        self.base_url = self.config.get('base_url', 'https://api.mimo.run/v1')
-        self.api_key = self.config.get('api_key')
-        self.model = self.config.get('model', 'mimo-chat')
+    @property
+    def base_url(self) -> str:
+        return self.config.get('base_url', 'https://api.mimo.run/v1')
+
+    @property
+    def api_key(self) -> str:
+        return self.config.get('api_key', '')
+
+    @property
+    def model(self) -> str:
+        return self.config.get('model', 'mimo-chat')
 
     async def validate_config(self) -> bool:
         """Validate MiMo adapter configuration."""
-        required_keys = ['api_key']
-        for key in required_keys:
-            if key not in self.config:
-                self.logger.error(f"Missing required config: {key}")
+        # Basic validation is handled in BaseHttpAdapter
+        if not await super().validate_config():
+            return False
+
+        # MiMo specific validation
+        api_version = self.config.get('api_version')
+        if api_version:
+            # Validate MiMo API version
+            valid_versions = ['1']
+            if api_version not in valid_versions:
+                self.logger.error(f"Unsupported API version: {api_version}")
                 return False
 
-        if not self.api_key:
-            self.logger.error("API key is empty")
-            return False
-
-        try:
-            # Test API connectivity
-            async with httpx.AsyncClient(timeout=10.0) as client:
-                headers = {
-                    'Authorization': f'Bearer {self.api_key}',
-                    'Content-Type': 'application/json'
-                }
-                response = await client.get(
-                    f'{self.base_url}/models',
-                    headers=headers
-                )
-                if response.status_code == 200:
-                    return True
-                else:
-                    self.logger.error(f"API test failed: {response.status_code}")
-                    return False
-        except Exception as e:
-            self.logger.error(f"Failed to validate MiMo config: {str(e)}")
-            return False
+        return True
 
     async def generate_response(self, messages: list, **kwargs) -> Dict[str, Any]:
         """Generate response from MiMo model."""
@@ -53,7 +43,7 @@ class MimoAdapter(BaseModelAdapter):
         request_body = {
             'model': self.model,
             'messages': messages,
-            'max_tokens': kwargs.get('max_tokens', self.get_max_tokens() or 4096),
+            'max_tokens': kwargs.get('max_tokens', self.get_max_tokens() or self.config.get('default_max_tokens', 4096)),
             'temperature': kwargs.get('temperature', self.get_temperature()),
             'stream': False
         }
@@ -64,40 +54,23 @@ class MimoAdapter(BaseModelAdapter):
         if 'frequency_penalty' in kwargs:
             request_body['frequency_penalty'] = kwargs['frequency_penalty']
 
-        try:
-            async with httpx.AsyncClient(timeout=30.0) as client:
-                headers = {
-                    'Authorization': f'Bearer {self.api_key}',
-                    'Content-Type': 'application/json'
-                }
-                response = await client.post(
-                    f'{self.base_url}/chat/completions',
-                    headers=headers,
-                    json=request_body
-                )
+        # Make request using BaseHttpAdapter
+        result = await self._make_request('POST', '/chat/completions', json=request_body)
 
-                if response.status_code == 200:
-                    data = response.json()
-                    return {
-                        'success': True,
-                        'content': data['choices'][0]['message']['content'],
-                        'model': self.model,
-                        'usage': data.get('usage', {}),
-                        'raw_response': json.dumps(data, default=str)
-                    }
-                else:
-                    error_data = response.json()
-                    return {
-                        'success': False,
-                        'error': error_data.get('error', {}).get('message', str(response.status_code)),
-                        'content': '',
-                        'model': self.model
-                    }
-        except Exception as e:
-            self.logger.error(f"MiMo API error: {str(e)}")
+        if result['success']:
+            data = result['data']
+            return {
+                'success': True,
+                'content': data['choices'][0]['message']['content'],
+                'model': self.model,
+                'usage': data.get('usage', {}),
+                'raw_response': json.dumps(data, default=str)
+            }
+        else:
             return {
                 'success': False,
-                'error': str(e),
+                'error': result['error'],
                 'content': '',
-                'model': self.model
+                'model': self.model,
+                'status_code': result['status_code']
             }

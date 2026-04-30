@@ -16,7 +16,19 @@ class ClaudeAdapter(BaseModelAdapter):
     def __init__(self, config: Dict[str, Any]):
         super().__init__(config)
         self.client = None
-        self.model = self.config.get('model', 'claude-3-sonnet-20240229')
+        self._model = self.config.get('model', 'claude-3-sonnet-20240229')
+
+    @property
+    def model(self) -> str:
+        return self._model
+
+    @property
+    def base_url(self) -> str:
+        return self.config.get('base_url', 'https://api.anthropic.com/v1')
+
+    @property
+    def api_key(self) -> str:
+        return self.config.get('api_key', '')
 
     async def validate_config(self) -> bool:
         """Validate Claude adapter configuration."""
