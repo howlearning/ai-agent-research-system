@@ -1,0 +1,15 @@
+# MiniMax Model Configuration
+
+name: "minimax"
+provider: "minimax"
+type: "chat"
+
+endpoint: "https://api.minimax.chat"
+model: "abab6.5-chat"
+
+max_tokens: 4096
+temperature: 0.7
+timeout: 30
+
+# API key should be set via environment variable MINIMAX_API_KEY
+api_key: "${MINIMAX_API_KEY}"

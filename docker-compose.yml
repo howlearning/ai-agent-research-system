@@ -1,0 +1,72 @@
+version: '3.8'
+
+services:
+  # Redis message bus
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  # API service
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - MODEL_CONFIG_PATH=/app/configs
+      - LOG_LEVEL=INFO
+    volumes:
+      - ./configs:/app/configs
+      - ./logs:/app/logs
+      - ./data:/app/data
+    depends_on:
+      redis:
+        condition: service_healthy
+    command: uvicorn src.api.main:app --host 0.0.0.0 --port 8000 --reload
+
+  # Code Generation Agent
+  code-generation-agent:
+    build: .
+    environment:
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - MODEL_CONFIG_PATH=/app/configs
+      - LOG_LEVEL=INFO
+    volumes:
+      - ./configs:/app/configs
+      - ./generated_code:/app/generated_code
+      - ./logs:/app/logs
+    depends_on:
+      redis:
+        condition: service_healthy
+    command: python -c "import time; time.sleep(5); print('Code Generation Agent ready')"
+
+  # Log Analysis Agent
+  log-analysis-agent:
+    build: .
+    environment:
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - MODEL_CONFIG_PATH=/app/configs
+      - LOG_LEVEL=INFO
+    volumes:
+      - ./configs:/app/configs
+      - ./logs:/app/logs
+      - ./analysis:/app/analysis
+    depends_on:
+      redis:
+        condition: service_healthy
+    command: python -c "import time; time.sleep(5); print('Log Analysis Agent ready')"
+
+volumes:
+  redis_data:

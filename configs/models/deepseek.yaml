@@ -1,0 +1,15 @@
+# DeepSeek Model Configuration
+
+name: "deepseek"
+provider: "deepseek"
+type: "chat"
+
+endpoint: "https://api.deepseek.com"
+model: "deepseek-chat"
+
+max_tokens: 4096
+temperature: 0.7
+timeout: 30
+
+# API key should be set via environment variable DEEPSEEK_API_KEY
+api_key: "${DEEPSEEK_API_KEY}"

@@ -1,0 +1,32 @@
+# Experiment Orchestration Agent Configuration
+
+agent:
+  name: "ExperimentOrchestrationAgent"
+  type: "experiment_orchestration"
+  description: "Manages experiment lifecycle, hyperparameter optimization, and workflow coordination"
+  enabled: true
+
+model:
+  provider: "claude"
+  max_tokens: 4096
+  temperature: 0.7
+
+experiment:
+  directory: "experiments"
+  max_concurrent: 5
+
+optimization:
+  strategies:
+    - "grid_search"
+    - "random_search"
+    - "bayesian_optimization"
+    - "genetic_algorithm"
+  default_strategy: "grid_search"
+
+capabilities:
+  - experiment_management
+  - hyperparameter_optimization
+  - workflow_coordination
+  - resource_allocation
+  - experiment_tracking
+  - experiment_scheduling

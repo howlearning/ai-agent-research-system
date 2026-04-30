@@ -1,0 +1,208 @@
+# ProtoTNet Experiment Configuration
+# Configuration for few-shot learning with ProtoTNet
+
+# Experiment metadata
+experiment:
+  name: "ProtoTNet_FewShot_Learning"
+  description: "Few-shot learning experiment using Prototype Networks"
+  version: "1.0"
+  tags: ["few-shot", "prototypical-networks", "meta-learning"]
+  created_at: "2024-01-01"
+
+# Model Architecture
+model:
+  type: "prototnet"
+  # Input configuration
+  input_dim: 784  # For MNIST dataset (28x28)
+  prototype_dim: 64  # Dimension of prototype vectors
+  num_classes: 10  # Number of classes (adjust for your dataset)
+  num_prototypes: 5  # Number of prototypes per class
+
+  # Network architecture
+  encoder:
+    hidden_dims: [256, 128]  # Hidden layer dimensions
+    dropout_rate: 0.3
+    activation: "relu"
+
+  # Classification
+  classifier:
+    type: "linear"  # or "mlp"
+    hidden_dims: []  # Empty for linear classifier
+    dropout_rate: 0.0
+
+# Few-Shot Learning Parameters
+few_shot:
+  # N-way K-shot settings
+  n_way: 5  # Number of classes for few-shot tasks
+  k_shot: 1  # Number of support examples per class
+  n_query: 15  # Number of query examples per class
+
+  # Meta-learning
+  meta_batch_size: 32
+  num_episodes_per_batch: 100
+
+  # Support set sampling
+  support_set_size: 5  # Can be k_shot * n_way
+  query_set_size: 20   # Can be n_query * n_way
+
+# Training Configuration
+training:
+  # Dataset
+  dataset:
+    name: "mnist"  # Options: mnist, omniglot, miniimagenet, custom
+    split_ratio: [0.7, 0.15, 0.15]  # train, validation, test
+    num_workers: 4
+    pin_memory: true
+
+  # Data augmentation
+  augmentation:
+    enabled: true
+    rotation: 10  # degrees
+    translation: 0.1  # pixels
+    scaling: 0.1
+    noise_std: 0.01
+
+  # Optimizer
+  optimizer:
+    type: "adam"
+    lr: 0.001
+    weight_decay: 0.0001
+    betas: [0.9, 0.999]
+
+  # Learning rate scheduler
+  scheduler:
+    type: "cosine"  # Options: cosine, step, plateau
+    warmup_epochs: 10
+    max_epochs: 100
+    min_lr: 1e-6
+
+  # Loss function
+  loss:
+    type: "cross_entropy"  # Options: cross_entropy, focal, triplet
+    temperature: 0.05  # For prototypical networks
+    margin: 1.0  # For triplet loss
+
+  # Training parameters
+  batch_size: 32
+  epochs: 100
+  early_stopping:
+    enabled: true
+    patience: 15
+    min_delta: 0.001
+
+  # Validation
+  validation:
+    frequency: 1  # epochs
+    metrics: ["accuracy", "top5_accuracy", "loss"]
+
+  # Checkpointing
+  checkpoint:
+    save_best_only: true
+    save_frequency: 5  # epochs
+    monitor: "val_accuracy"
+    mode: "max"
+
+# Evaluation Configuration
+evaluation:
+  # Test setup
+  test_n_ways: [5, 10, 20]  # Test with different n-way settings
+  test_k_shots: [1, 5, 10]  # Test with different k-shot settings
+  test_episodes: 1000  # Number of test episodes
+
+  # Metrics
+  metrics:
+    - "accuracy"
+    - "top5_accuracy"
+    - "precision"
+    - "recall"
+    - "f1_score"
+    - "confusion_matrix"
+    - "prototype_distances"
+
+  # Visualization
+  visualization:
+    enabled: true
+    save_predictions: true
+    save_prototypes: true
+    save_attention_maps: false
+
+  # Analysis
+  analysis:
+    analyze_failures: true
+    analyze_prototype_usage: true
+    compute_uncertainty: true
+
+# Hardware Configuration
+hardware:
+  device: "cuda"  # Options: cuda, cpu
+  num_gpus: 1
+  mixed_precision: true
+  deterministic: false
+
+  # Memory management
+  memory:
+    gradient_accumulation_steps: 1
+    batch_size_per_gpu: 32
+
+  # Parallel processing
+  parallel:
+    data_parallel: false
+    distributed: false
+
+# Logging and Monitoring
+logging:
+  level: "INFO"
+  log_dir: "logs/prototnet"
+  tensorboard: true
+  wandb: false
+
+  # Log frequency
+  log_frequency: 10  # steps
+
+  # Metrics logging
+  metrics_log:
+    train_loss: true
+    train_accuracy: true
+    val_loss: true
+    val_accuracy: true
+    learning_rate: true
+    memory_usage: false
+
+  # Experiment tracking
+  tracking:
+    experiment_name: "ProtoTNet_Experiment"
+    run_name: null  # Auto-generate if null
+    tags: ["few-shot", "prototypical-networks"]
+
+# Hyperparameter Search
+hyperparameter_search:
+  enabled: false
+  method: "random"  # Options: random, grid, bayesian
+
+  # Search space
+  search_space:
+    learning_rate: [0.0001, 0.001, 0.01]
+    prototype_dim: [32, 64, 128]
+    n_way: [5, 10, 20]
+    k_shot: [1, 5, 10]
+    dropout_rate: [0.0, 0.3, 0.5]
+
+  # Search parameters
+  n_trials: 20
+  optimization_metric: "val_accuracy"
+  direction: "maximize"
+
+# Data Paths
+paths:
+  data_dir: "data"
+  output_dir: "outputs"
+  checkpoint_dir: "checkpoints"
+  log_dir: "logs"
+  visualization_dir: "visualizations"
+
+# Reproducibility
+reproducibility:
+  seed: 42
+  python_version: "3.9"
+  pytorch_version: "1.13.0"
+  numpy_version: "1.21.0"

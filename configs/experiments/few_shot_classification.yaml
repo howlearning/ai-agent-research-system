@@ -1,0 +1,45 @@
+# Few-Shot Classification Experiment Configuration
+
+experiment:
+  name: "few_shot_classification"
+  description: "Standard few-shot classification experiment"
+
+model_type: "prototnet"
+
+data:
+  dataset: "miniimagenet"
+  n_ways: 5
+  n_shots: 5
+  n_queries: 15
+
+training:
+  epochs: 100
+  lr: 0.001
+  batch_size: 32
+  optimizer: "adam"
+  weight_decay: 0.0001
+
+agents:
+  code_generation:
+    enabled: true
+    model: "claude"
+
+  log_analysis:
+    enabled: true
+    interval: 10
+
+  experiment_orchestration:
+    enabled: true
+
+  research_assistant:
+    enabled: false
+
+evaluation:
+  metrics:
+    - "accuracy"
+    - "f1_score"
+  test_episodes: 1000
+
+hardware:
+  device: "cuda"
+  num_workers: 4

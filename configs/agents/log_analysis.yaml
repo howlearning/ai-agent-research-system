@@ -1,0 +1,31 @@
+# Log Analysis Agent Configuration
+
+agent:
+  name: "LogAnalysisAgent"
+  type: "log_analysis"
+  description: "Parses training logs, detects anomalies, extracts metrics, and generates visualizations"
+  enabled: true
+
+model:
+  provider: "claude"
+  max_tokens: 4096
+  temperature: 0.7
+
+analysis:
+  log_dir: "logs"
+  analysis_dir: "analysis"
+
+thresholds:
+  high_loss: 10.0
+  low_accuracy: 0.1
+  high_memory_usage: 0.9
+  high_cpu_usage: 0.95
+  stalled_training: 300
+
+capabilities:
+  - log_parsing
+  - pattern_detection
+  - anomaly_detection
+  - metrics_extraction
+  - visualization
+  - alert_generation

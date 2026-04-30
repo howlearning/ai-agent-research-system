@@ -1,0 +1,15 @@
+# MiMo Model Configuration
+
+name: "mimo"
+provider: "mimo"
+type: "chat"
+
+endpoint: "https://api.mimo.run"
+model: "mimo-chat"
+
+max_tokens: 8192
+temperature: 0.7
+timeout: 60
+
+# API key should be set via environment variable MIMO_API_KEY
+api_key: "${MIMO_API_KEY}"
